@@ -22,6 +22,5 @@ lazy val `kairos`: Project = project
   .settings(
     Compile / run / skip := true,
     run                  := (server / Compile / run).evaluated,
-    ScalaUnidoc / unidoc / scalacOptions ++=
-      Seq("-project", "Kairos"),
+    ScalaUnidoc / unidoc / scalacOptions ++= Seq("-project", "Kairos"),
   )
