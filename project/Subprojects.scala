@@ -66,10 +66,6 @@ object Subprojects:
           "app.version",
           (ThisBuild / version).value,
         ),
-        setProperty(
-          "assets.dir",
-          (Compile / resourceManaged).value / "assets",
-        ),
         // Anchored to the project root rather than left to the working
         // directory, which for a forked run is the subproject's own directory.
         setProperty(
