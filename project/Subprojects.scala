@@ -6,6 +6,7 @@ import sbt.{*, given}
 import sbt.Keys.*
 import sbtassembly.AssemblyPlugin.autoImport.*
 import scala.language.implicitConversions
+import spray.revolver.Actions
 import spray.revolver.RevolverCorePlugin.autoImport.*
 import spray.revolver.RevolverPlugin.autoImport.*
 
@@ -19,7 +20,6 @@ object Subprojects:
   lazy val server: Project = project
     .in(file("server"))
     .dependsOn(
-      client,
       commonJvm,
       Dependencies.assetLoader,
       Dependencies.assetLoaderTapir,
@@ -57,10 +57,12 @@ object Subprojects:
       },
       copyAssetsTaskKey  := Def.uncached(copyAssetsTask.value),
       copySourcesTaskKey := Def.uncached(copySourcesTask.value),
+      Compile / resourceGenerators += copyAllTask.taskValue,
 
-      Compile / run := (Compile / run).dependsOn(copyAssetsTaskKey).evaluated,
-
-      javaOptions ++= Seq(
+      // Options for the JVM that `run` and `reStart` fork for the server:
+      Compile / run / javaOptions ++= Seq(
+        // Let Netty load its native library without a warning (JDK 24+):
+        "--enable-native-access=ALL-UNNAMED",
         setProperty("app.name", (ThisBuild / name).value),
         setProperty(
           "app.version",
@@ -74,24 +76,37 @@ object Subprojects:
         ),
       ),
 
-      // Enable hot reload:
+      // Libraries built with earlier versions of Scala reach `sun.misc.Unsafe`
+      // for their lazy values, which Java 24 and later warn of. The option
+      // allowing it is only known from Java 23 on, and an earlier Java would
+      // refuse to start with it. The server is forked on the Java running sbt:
+      Compile / run / javaOptions ++= {
+        if java.lang.Runtime.version.feature >= 23 then
+          Seq("--sun-misc-unsafe-memory-access=allow")
+        else Seq.empty
+      },
+
+      // Enable hot reload. `~` watches the sources read by the tasks `reStart`
+      // depends on, but does not follow its classpath to another subproject's,
+      // so the common subproject's compilation is named too:
       reStart :=
         reStart
           .dependsOn(
             copyFastJsTaskKey,
             copyAssetsTaskKey,
             copySourcesTaskKey,
+            commonJvm / Compile / compile,
+            commonJs / Compile / compile,
           )
           .evaluated,
+      reStart / javaOptions ++= (Compile / run / javaOptions).value,
       reStart / javaOptions ++= Seq(setProperty("dev.mode", true)),
 
-      // Watch for source changes in all subprojects:
-      Compile / watchSources ++=
-        Def.uncached((client / Compile / sources).value),
-      Compile / watchSources ++=
-        Def.uncached((commonJvm / Compile / sources).value),
-      Compile / watchSources ++=
-        Def.uncached((commonJs / Compile / sources).value),
+      // sbt-revolver declares `reStop` in a way that sbt 2 caches, and a cached
+      // `reStop` succeeds without stopping the server, so it is declared anew:
+      reStop := Def.uncached(
+        Actions.stopAppWithStreams(streams.value, thisProjectRef.value),
+      ),
     )
 
   /** The client subproject, responsible for rendering and user input. */

@@ -17,7 +17,8 @@ import sttp.tapir.server.ServerEndpoint
   * with the next one, and only the first would be reachable.
   *
   * @param serviceName
-  *   The name for this service, used in API documentation.
+  *   The name for this service, which its endpoints are grouped under in the
+  *   API documentation.
   */
 trait Service(val serviceName: String):
 
