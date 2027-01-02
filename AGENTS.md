@@ -72,9 +72,7 @@ formal background.
 looks harmless here fails there. Before pushing, check with:
 
 ```bash
-echo 'ThisBuild / scalacOptions ++= Seq("-Werror", "-deprecation")' > werror.sbt
-sbt build
-rm werror.sbt
+WERROR=true sbt build
 ```
 
 Laminar's `cls.toggle("x")` is deprecated in favour of `cls("x")`, which now does the same thing;
@@ -105,13 +103,16 @@ depend on one repository, both must name the same commit of it, or sbt refuses t
 
 ### Deployment
 
-See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md). `.github/workflows/deploy.yml` builds the `Dockerfile`
+See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md). `.github/workflows/deploy.yml` builds `deploy/Dockerfile`
 after CI passes on `main`, pushes it to GHCR and runs `deploy/compose.yml` (the app behind Caddy) on
-the server named by the `DEPLOY_HOST` variable over SSH; pull requests touching packaging only build
+the server named by the `HOSTNAME` variable over SSH; pull requests touching packaging only build
 and try the image. The fat JAR contains its assets, which the server reads from `/assets` on the
-classpath (`Env.ASSETS_DIR`), in development too, so `app.jar` runs with nothing beside it. Serve
-the site from a host of its own, never a sub-path, as every URL is absolute. Anything the server
-reads from its environment is supplied through the `APP_ENV` secret, never baked into the image.
+classpath (`Env.assetsDir`), in development too, so `app.jar` runs with nothing beside it. They are
+resources of the server (`Assets.copyAllTask`), so they are there however it is run, its tests
+included: with the client optimised for `sbt prod` and `assemble`, and otherwise unoptimised, beside
+its sources. Serve the site from a host of its own, never a sub-path, as every URL is absolute.
+Anything the server reads from its environment is supplied through the `ENVIRONMENT` secret, never baked
+into the image.
 
 ## Instructions
 
@@ -119,8 +120,6 @@ reads from its environment is supplied through the `APP_ENV` secret, never baked
 
 - When the user asks for help with a compilation or type error, start by running `sbt compile` to see the error for yourself.
   If there are many errors, making it unclear which one the user is referring to, ask them to clarify, and then focus only on that issue.
-- IntelliJ MCP integration is active. When a request seems to implicitly refer to something the user is looking at, always check
-  `mcp__ide__getDiagnostics` first to see which file(s) are open and get associated diagnostics (errors, warnings, and info hints with line numbers).
 
 #### Testing
 
@@ -128,6 +127,8 @@ reads from its environment is supplied through the `APP_ENV` secret, never baked
 - Repeatedly retry upon failure until the build succeeds. If you are unsure how to fix an issue, ask for help or refer to existing code for examples.
 - Before trying to fix an error, make sure you first understand it fully.
 - You should never report that a feature is complete without testing it first.
+- The tests of the client, and of whatever else is compiled to JavaScript, run in a Node.js that sbt downloads from nodejs.org the first time they are run (`project/ManagedNode.scala`, synced from Scala Config), and keeps beside its own cache.
+  The `node` on the `PATH` is never used, so none need be installed, but that first run needs the network.
 
 ### Code Style
 

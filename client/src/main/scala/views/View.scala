@@ -10,7 +10,7 @@ import scala.scalajs.js.annotation.JSExport
   * Base class for all views, using [Laminar](https://laminar.dev/Laminar). Each
   * view corresponds to a distinct page (i.e. at a unique URL) of the website.
   *
-  * Every view must be explicitly exported with [[JSExportTopLevel]] so that it
+  * Every view must be explicitly exported with `@JSExportTopLevel` so that it
   * appears in `main.js` and can be served to the user. For example:
   * ```scala
   * import scala.scalajs.js.annotation.JSExportTopLevel

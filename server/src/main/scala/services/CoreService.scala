@@ -1,14 +1,17 @@
 package com.alecdorrington.server
 package services
 
+import com.alecdorrington.assetloader.AssetLoader
+import com.alecdorrington.assetloader.tapir.AssetService
 import com.alecdorrington.server.api.CoreApi
 import com.alecdorrington.server.config.Env
 import com.alecdorrington.server.html.Template
 import sttp.tapir.*
 
 /**
-  * The implementation of the API endpoints specified in [[CoreApi]]. These are
-  * general endpoints which are used across the entire application.
+  * The implementation of the API endpoints specified in
+  * [[com.alecdorrington.server.api.CoreApi CoreApi]]. These are general
+  * endpoints which are used across the entire application.
   */
 object CoreService extends Service("core"):
 
@@ -18,7 +21,14 @@ object CoreService extends Service("core"):
     * An endpoint that serves static files from the client's "resources"
     * directory. Returns `304 Not Modified` if the client's cached ETag matches.
     */
-  lazy val assets: Endpoint = CoreApi.assetService.serverEndpoint
+  lazy val assets: Endpoint = CoreApi
+    .assets
+    .serverLogicPure:
+      AssetService.serverLogic:
+        AssetLoader(
+          Env.assetsDir,
+          if Env.devMode then 0 else 3600,
+        )
 
   /**
     * An endpoint that establishes a websocket connection so that the client is
@@ -65,4 +75,4 @@ object CoreService extends Service("core"):
 
   override lazy val api: List[Endpoint] =
     List(assets, health, index, organiser, respond) ++
-      Option.when(Env.DEV_MODE)(hotReload)
+      Option.when(Env.devMode)(hotReload)

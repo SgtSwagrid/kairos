@@ -118,7 +118,7 @@ Set on each poll, and adjustable from the dashboard:
 ## 🚧 Requirements
 
 - **[Scala 3](https://www.scala-lang.org/)** — fetched by sbt; installing it separately is optional.
-- **[sbt 2.1](https://www.scala-sbt.org/)** — the build tool.
+- **[sbt](https://www.scala-sbt.org/)** — the build tool. Any recent installation will do, as it fetches the version that [build.properties](./project/build.properties) names.
 - **[JDK 21](https://www.oracle.com/java/technologies/downloads/)** — the runtime.
 - **[Git](https://git-scm.com/)** — for version control.
 
@@ -169,7 +169,6 @@ sbt lint
 - `PORT` — the port the server listens on (default: `8080`).
 - `DATA_FILE` — where polls are mirrored to disk (default: `data/polls.json`, anchored
   to the project root in development). Set to `none` to keep them in memory alone.
-- `GH_TOKEN` — a GitHub personal access token, used by CI and agentic workflows.
 
 ## 🏗️ Architecture
 
@@ -221,8 +220,7 @@ dates are winning.
 - **A link is the access control.** Identifiers are 16 random bytes, so they are
   not guessable, but anyone holding a poll's link can see its dashboard and delete
   it, and anyone holding a participant's link can answer as them. There are no
-  accounts. `/metrics` is also served unauthenticated. Fine among friends; not
-  fine otherwise.
+  accounts. Fine among friends; not fine otherwise.
 - **The server does not list polls.** It cannot, without handing every visitor
   every guest list. The landing page remembers only what this browser has opened,
   in local storage, so a lost link is lost.
