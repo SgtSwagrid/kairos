@@ -13,7 +13,6 @@ It is built on [Cats Effect](https://typelevel.org/cats-effect/), [Tapir](https:
 |---------|-------------|
 | `api/` | Tapir endpoint *specifications* (inputs, outputs, error types). |
 | `services/` | Endpoint *implementations*, grouped thematically by service. |
-| `assets/` | Static file serving with MD5 ETag computation and in-memory caching. |
 | `html/` | The HTML page template, shared across all pages. |
 | `config/` | Environment and system property configuration. |
 
@@ -21,7 +20,7 @@ It is built on [Cats Effect](https://typelevel.org/cats-effect/), [Tapir](https:
 
 1. Declare the endpoint spec in `api/` using [Tapir's endpoint DSL](https://tapir.softwaremill.com/en/latest/endpoint/basics.html).
 2. Implement it in `services/` by extending [`Service`](src/main/scala/services/Service.scala) and overriding `api`.
-3. Register the service in [`Main.scala`](src/main/scala/Main.scala) by passing its endpoints to `addEndpoints`.
+3. Register the service in [`Main.scala`](src/main/scala/Main.scala) by adding it to the list given to `Assembly.endpoints`.
 
 ## Endpoints
 

@@ -72,9 +72,7 @@ formal background.
 looks harmless here fails there. Before pushing, check with:
 
 ```bash
-echo 'ThisBuild / scalacOptions ++= Seq("-Werror", "-deprecation")' > werror.sbt
-sbt build
-rm werror.sbt
+WERROR=true sbt build
 ```
 
 Laminar's `cls.toggle("x")` is deprecated in favour of `cls("x")`, which now does the same thing;
@@ -107,13 +105,13 @@ depend on one repository, both must name the same commit of it, or sbt refuses t
 
 See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md). `.github/workflows/deploy.yml` builds `deploy/Dockerfile`
 after CI passes on `main`, pushes it to GHCR and runs `deploy/compose.yml` (the app behind Caddy) on
-the server named by the `DEPLOY_HOST` variable over SSH; pull requests touching packaging only build
+the server named by the `HOSTNAME` variable over SSH; pull requests touching packaging only build
 and try the image. The fat JAR contains its assets, which the server reads from `/assets` on the
 classpath (`Env.assetsDir`), in development too, so `app.jar` runs with nothing beside it. They are
 resources of the server (`Assets.copyAllTask`), so they are there however it is run, its tests
 included: with the client optimised for `sbt prod` and `assemble`, and otherwise unoptimised, beside
 its sources. Serve the site from a host of its own, never a sub-path, as every URL is absolute.
-Anything the server reads from its environment is supplied through the `APP_ENV` secret, never baked
+Anything the server reads from its environment is supplied through the `ENVIRONMENT` secret, never baked
 into the image.
 
 ## Instructions
